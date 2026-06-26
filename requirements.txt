@@ -1,0 +1,13 @@
+# --- Core (required) ---
+beautifulsoup4>=4.12      # HTML parsing
+lxml>=5.0                 # fast parser backend for BeautifulSoup
+requests>=2.31            # HTTP
+httpx>=0.27               # HTTP (primary fetch engine)
+pandas>=2.0               # CSV export
+rich>=13.0                # terminal UI (progress bars, live tables)
+pytest>=8.0               # unit tests for email_decoder
+
+# --- Optional (enable extra capabilities) ---
+playwright>=1.44          # JS rendering fallback (run: playwright install chromium)
+crawl4ai>=0.3             # alternative crawling engine (heavy; optional)
+pdfplumber>=0.11          # extract text from faculty PDF lists

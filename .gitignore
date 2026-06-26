@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Scraper outputs
+results/
+web_output/
+*.csv
+*.json
+!package.json
+!netlify.toml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

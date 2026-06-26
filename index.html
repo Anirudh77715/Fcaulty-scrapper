@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Faculty Scraper</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171d2b; --panel2:#1e2638; --border:#2a3447;
+    --text:#e6ebf5; --muted:#94a3b8; --accent:#5b8cff; --accent2:#3b6fe0;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171; --chip:#26304a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px}
+  header h1{margin:0 0 2px;font-size:22px;letter-spacing:.2px}
+  header p{margin:0 0 18px;color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px;text-transform:uppercase;letter-spacing:.4px}
+  input[type=text],input[type=number],select{
+    width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:10px 11px;border-radius:8px;font-size:14px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  select:disabled{opacity:.45}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:170px}
+  .url-row{display:flex;gap:12px;align-items:flex-end}
+  .url-row>div{flex:1}
+  button{cursor:pointer;border:none;border-radius:8px;font-size:14px;font-weight:600;padding:11px 20px;transition:.15s}
+  .btn{background:var(--accent);color:#fff}
+  .btn:hover{background:var(--accent2)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-ghost{background:var(--chip);color:var(--text)}
+  .btn-ghost:hover{background:#30406a}
+  details{margin-top:14px}
+  summary{cursor:pointer;color:var(--accent);font-size:13px;user-select:none}
+  .adv{margin-top:14px}
+  .checks{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}
+  .checks label{display:flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)}
+  .checks input{width:auto}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .hidden{display:none}
+  /* progress */
+  .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:6px 0 14px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#8b5cf6);transition:width .3s}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{flex:1;min-width:120px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:24px;font-weight:700}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .log{background:#0b101a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;height:160px;
+    overflow:auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px}
+  .log div{white-space:pre-wrap;margin:1px 0}
+  .l-ok{color:var(--ok)} .l-info{color:var(--muted)} .l-warn{color:var(--warn)} .l-error{color:var(--err)}
+  /* results */
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar input,.toolbar select{width:auto}
+  .toolbar .grow{flex:1;min-width:180px}
+  .count{color:var(--muted);font-size:13px}
+  .tablewrap{overflow:auto;border:1px solid var(--border);border-radius:10px;max-height:62vh}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{position:sticky;top:0;background:var(--panel2);z-index:1;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  tr:hover td{background:#1b2336}
+  td a{color:var(--accent);text-decoration:none}
+  td a:hover{text-decoration:underline}
+  .chip{display:inline-block;background:var(--chip);border-radius:20px;padding:2px 9px;margin:2px 3px 2px 0;font-size:11.5px}
+  .cat{font-size:11.5px;padding:3px 9px;border-radius:6px;background:#22304d;white-space:nowrap}
+  .conf{font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px}
+  .conf-high{background:rgba(52,211,153,.18);color:var(--ok)}
+  .conf-medium{background:rgba(251,191,36,.18);color:var(--warn)}
+  .conf-low{background:rgba(248,113,113,.18);color:var(--err)}
+  .muted{color:var(--muted)}
+  .err-box{background:rgba(248,113,113,.12);border:1px solid var(--err);color:#fecaca;padding:12px;border-radius:8px}
+  .libnote{font-size:11px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎓 Faculty Scraper</h1>
+    <p>Paste a college / university URL, pick a crawl library, and extract every professor's name, email, research domain &amp; department.</p>
+  </header>
+
+  <!-- INPUT -->
+  <div class="card" id="form-card">
+    <div class="url-row">
+      <div>
+        <label for="url">Website URL</label>
+        <input type="text" id="url" placeholder="https://www.iitk.ac.in" autocomplete="off" />
+      </div>
+      <button class="btn" id="go">Scrape</button>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <div>
+        <label for="engine">Crawl engine / library</label>
+        <select id="engine"></select>
+        <div class="libnote" id="engine-note"></div>
+      </div>
+      <div>
+        <label for="parser">HTML parser</label>
+        <select id="parser">
+          <option value="lxml">lxml (fast, recommended)</option>
+          <option value="html.parser">html.parser (stdlib, no deps)</option>
+        </select>
+        <div class="libnote" id="parser-note"></div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Advanced options</summary>
+      <div class="adv">
+        <div class="row">
+          <div><label for="max_pages">Max pages</label><input type="number" id="max_pages" value="300" min="1" /></div>
+          <div><label for="max_depth">Max depth</label><input type="number" id="max_depth" value="4" min="1" /></div>
+          <div><label for="concurrency">Parallel fetches</label><input type="number" id="concurrency" value="8" min="1" max="32" /></div>
+          <div><label for="delay_min">Delay min (s)</label><input type="number" id="delay_min" value="0.8" step="0.1" min="0" /></div>
+          <div><label for="delay_max">Delay max (s)</label><input type="number" id="delay_max" value="1.2" step="0.1" min="0" /></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="respect_robots" checked /> Respect robots.txt</label>
+          <label><input type="checkbox" id="follow_pdfs" checked /> Parse faculty PDFs</label>
+          <label><input type="checkbox" id="render" /> Force JS render (needs playwright)</label>
+          <label><input type="checkbox" id="enrich" checked /> Fetch profiles for missing emails</label>
+          <label><input type="checkbox" id="enrich_render" /> Use browser for blocked profiles (slow)</label>
+          <label><input type="checkbox" id="sitemap" /> Use sitemap (complete roster)</label>
+          <label><input type="checkbox" id="all_domains" /> Crawl external domains too</label>
+        </div>
+        <div class="hint">Subdomains of the site (e.g. <code>cse.uni.edu</code>) are always followed. “Crawl external domains” also follows links off-site. For JS-heavy directories (e.g. hec.edu), pick the <b>playwright</b> engine or tick <b>Force JS render</b>. A big university can take 10–15 min — start with a smaller “Max pages” (e.g. 40) to preview.</div>
+      </div>
+    </details>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="card hidden" id="progress-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="phase">Crawling…</strong>
+      <span class="count" id="prog-label">0 / 0 pages</span>
+    </div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="s-prof">0</div><div class="l">Professors</div></div>
+      <div class="stat"><div class="n" id="s-mail">0</div><div class="l">Emails decoded</div></div>
+      <div class="stat"><div class="n" id="s-cat">0</div><div class="l">Categories</div></div>
+      <div class="stat"><div class="n" id="s-pages">0</div><div class="l">Pages crawled</div></div>
+      <div class="stat"><div class="n" id="s-skip">0</div><div class="l">Skipped / errors</div></div>
+    </div>
+    <label>Activity</label>
+    <div class="log" id="log"></div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="card hidden" id="error-card"><div class="err-box" id="error-msg"></div></div>
+
+  <!-- RESULTS -->
+  <div class="card hidden" id="results-card">
+    <div class="toolbar">
+      <input type="text" id="filter" class="grow" placeholder="Filter by name, email, department, domain…" />
+      <select id="cat-filter"><option value="">All categories</option></select>
+      <select id="conf-filter">
+        <option value="">All confidence</option>
+        <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+      </select>
+      <span class="count" id="result-count"></span>
+      <button class="btn-ghost" id="dl-csv">⬇ CSV</button>
+      <button class="btn-ghost" id="dl-json">⬇ JSON</button>
+    </div>
+    <div class="tablewrap">
+      <table id="table">
+        <thead><tr>
+          <th data-k="id">#</th><th data-k="name">Name</th><th data-k="title">Title</th>
+          <th data-k="email">Email</th><th data-k="research_domains">Research domains</th>
+          <th data-k="department">Department</th><th data-k="primary_category">Category</th>
+          <th data-k="confidence">Conf.</th><th data-k="profile_url">Links</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="hint" id="saved-note" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let JOB = null, POLL = null, RECORDS = [], sortKey = null, sortDir = 1;
+
+// Resolve the API base. When the page is served by webapp.py this is the same
+// origin; if someone opens index.html directly as a file:// we fall back to the
+// default local server so relative URLs don't blow up ("Failed to parse URL").
+const API = location.protocol.startsWith("http")
+  ? location.origin
+  : "http://127.0.0.1:8000";
+if (!location.protocol.startsWith("http")) {
+  window.addEventListener("DOMContentLoaded", ()=>{
+    const b = document.createElement("div");
+    b.className = "err-box";
+    b.style.margin = "0 0 16px";
+    b.innerHTML = "⚠ This page must be opened through the server, not as a file. "
+      + "Run <code>python webapp.py</code> and open <b>http://127.0.0.1:8000</b> "
+      + "(trying that server now).";
+    document.querySelector(".wrap").insertBefore(b, document.getElementById("form-card"));
+  });
+}
+
+const ENGINES = [
+  {v:"auto",       label:"Auto — detect & pick the best engine (recommended)", needs:null},
+  {v:"httpx",      label:"httpx — fast static HTML",                needs:null},
+  {v:"requests",   label:"requests — static HTML (alternative)",    needs:null},
+  {v:"playwright", label:"playwright — force JS / anti-bot render",  needs:"playwright"},
+  {v:"crawl4ai",   label:"crawl4ai — advanced JS crawler",          needs:"crawl4ai"},
+];
+
+async function loadLibraries(){
+  let libs = {};
+  try { libs = await (await fetch(API+"/api/libraries")).json(); } catch(e){}
+  const sel = $("engine"); sel.innerHTML = "";
+  ENGINES.forEach(e=>{
+    const ok = !e.needs || libs[e.needs];
+    const o = document.createElement("option");
+    o.value = e.v;
+    o.textContent = e.label + (ok ? "" : "  (not installed)");
+    o.disabled = !ok;
+    sel.appendChild(o);
+  });
+  sel.value = "auto";
+  updateEngineNote(libs);
+  sel.onchange = ()=>updateEngineNote(libs);
+  // parser availability
+  $("parser-note").textContent = libs.lxml ? "" : "lxml not installed — html.parser will be used.";
+  if(!libs.lxml){ $("parser").value = "html.parser"; }
+}
+function updateEngineNote(libs){
+  const v = $("engine").value;
+  const notes = {
+    auto:"Probes the site and automatically uses fast HTTP for static pages or a stealth browser for JS / Cloudflare-protected sites.",
+    httpx:"Best for normal HTML sites. Fastest.",
+    requests:"Same capability as httpx, different HTTP library.",
+    playwright:"Use for React/Angular/SPA faculty pages. " + (libs.playwright?"":"Install: pip install playwright && playwright install chromium"),
+    crawl4ai:"Heavy advanced crawler. " + (libs.crawl4ai?"":"Install: pip install crawl4ai"),
+  };
+  $("engine-note").textContent = notes[v] || "";
+}
+
+function val(id){return $(id).value;}
+function chk(id){return $(id).checked;}
+
+$("go").onclick = startScrape;
+$("url").addEventListener("keydown", e=>{ if(e.key==="Enter") startScrape(); });
+
+async function startScrape(){
+  const url = val("url").trim();
+  if(!url){ alert("Please enter a URL"); return; }
+  $("go").disabled = true; $("go").textContent = "Scraping…";
+  $("error-card").classList.add("hidden");
+  $("results-card").classList.add("hidden");
+  $("progress-card").classList.remove("hidden");
+  $("log").innerHTML = ""; setBar(0,0);
+  const body = {
+    url, engine: val("engine"), parser: val("parser"),
+    max_pages:+val("max_pages"), max_depth:+val("max_depth"),
+    concurrency:+val("concurrency"),
+    delay_min:+val("delay_min"), delay_max:+val("delay_max"),
+    respect_robots:chk("respect_robots"), follow_pdfs:chk("follow_pdfs"),
+    render:chk("render"), all_domains:chk("all_domains"),
+    enrich:chk("enrich"), enrich_render:chk("enrich_render"), sitemap:chk("sitemap"),
+  };
+  try{
+    const r = await (await fetch(API+"/api/scrape",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+    if(r.error){ showError(r.error); return; }
+    JOB = r.job;
+    POLL = setInterval(poll, 1000);
+    poll();
+  }catch(e){ showError(String(e)); }
+}
+
+function setBar(done,total){
+  const pct = total>0 ? Math.min(100, Math.round(done/total*100)) : 0;
+  $("bar-fill").style.width = pct + "%";
+  $("prog-label").textContent = done + " / " + total + " pages";
+}
+
+async function poll(){
+  if(!JOB) return;
+  let s;
+  try{ s = await (await fetch(API+"/api/status?job="+JOB)).json(); }
+  catch(e){ return; }
+  if(s.error){ showError(s.error); return; }
+  $("s-prof").textContent = s.professors;
+  $("s-mail").textContent = s.emails;
+  $("s-cat").textContent  = s.categories;
+  $("s-pages").textContent= s.pages;
+  $("s-skip").textContent = (s.skipped||0)+" / "+(s.errors||0);
+  setBar(s.pages, s.max_pages);
+  renderLog(s.logs||[]);
+  if(s.status === "done"){
+    clearInterval(POLL); POLL=null;
+    $("phase").textContent = "Done in " + s.elapsed + "s";
+    $("bar-fill").style.width = "100%";
+    finishUp(s);
+  } else if(s.status === "error"){
+    clearInterval(POLL); POLL=null;
+    showError(s.error || "Unknown error");
+  }
+}
+
+function renderLog(logs){
+  const box = $("log");
+  box.innerHTML = logs.map(l=>`<div class="l-${l.level}">${icon(l.level)} ${esc(l.msg)}</div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+function icon(l){return {ok:"✓",info:"•",warn:"⚠",error:"✗"}[l]||"•";}
+
+function finishUp(s){
+  RECORDS = s.records || [];
+  $("go").disabled=false; $("go").textContent="Scrape";
+  buildCatFilter();
+  renderTable();
+  $("results-card").classList.remove("hidden");
+  $("dl-csv").onclick = ()=>location.href = API+"/download?job="+JOB+"&fmt=csv";
+  $("dl-json").onclick= ()=>location.href = API+"/download?job="+JOB+"&fmt=json";
+  $("saved-note").textContent = "Saved server-side: " + (s.csv||"") + "  &  " + (s.json||"");
+}
+
+function buildCatFilter(){
+  const cats = [...new Set(RECORDS.map(r=>r.primary_category).filter(Boolean))].sort();
+  const sel = $("cat-filter");
+  sel.innerHTML = '<option value="">All categories</option>' + cats.map(c=>`<option>${esc(c)}</option>`).join("");
+}
+
+["filter","cat-filter","conf-filter"].forEach(id=>$(id).addEventListener("input", renderTable));
+document.querySelectorAll("th[data-k]").forEach(th=>{
+  th.onclick = ()=>{ const k=th.dataset.k; sortDir = (sortKey===k)? -sortDir : 1; sortKey=k; renderTable(); };
+});
+
+function renderTable(){
+  const q = val("filter").toLowerCase();
+  const cat = val("cat-filter");
+  const conf = val("conf-filter");
+  let rows = RECORDS.filter(r=>{
+    if(cat && r.primary_category!==cat) return false;
+    if(conf && r.confidence!==conf) return false;
+    if(!q) return true;
+    const hay = [r.name,r.email,r.department,(r.research_domains||[]).join(" "),r.title].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  if(sortKey){
+    rows = rows.slice().sort((a,b)=>{
+      let x=a[sortKey], y=b[sortKey];
+      if(Array.isArray(x)) x=x.join(", "); if(Array.isArray(y)) y=y.join(", ");
+      x=(x??"").toString().toLowerCase(); y=(y??"").toString().toLowerCase();
+      if(sortKey==="id"){x=+a.id;y=+b.id;}
+      return x<y?-1*sortDir : x>y?1*sortDir : 0;
+    });
+  }
+  $("result-count").textContent = rows.length + " of " + RECORDS.length + " shown";
+  $("tbody").innerHTML = rows.map(r=>`
+    <tr>
+      <td class="muted">${r.id}</td>
+      <td><strong>${esc(r.name||"")}</strong></td>
+      <td>${esc(r.title||"")||'<span class="muted">—</span>'}</td>
+      <td>${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:'<span class="muted">none</span>'}</td>
+      <td>${(r.research_domains||[]).map(d=>`<span class="chip">${esc(d)}</span>`).join("")||'<span class="muted">—</span>'}</td>
+      <td>${esc(r.department||"")||'<span class="muted">—</span>'}</td>
+      <td><span class="cat">${esc(r.primary_category||"")}</span></td>
+      <td><span class="conf conf-${r.confidence}">${r.confidence}</span></td>
+      <td>${r.profile_url?`<a href="${esc(r.profile_url)}" target="_blank" rel="noopener">profile</a>`:''}
+          ${r.source_page?` <a href="${esc(r.source_page)}" target="_blank" rel="noopener" class="muted">src</a>`:''}</td>
+    </tr>`).join("");
+}
+
+function showError(msg){
+  if(POLL){clearInterval(POLL);POLL=null;}
+  $("go").disabled=false; $("go").textContent="Scrape";
+  $("error-card").classList.remove("hidden");
+  $("error-msg").textContent = "✗ " + msg;
+}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}
+
+loadLibraries();
+</script>
+</body>
+</html>

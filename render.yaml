@@ -1,0 +1,12 @@
+# Render.com blueprint — deploy the faculty scraper as a Docker web service.
+# In Render: New + > Blueprint > pick this repo. (See DEPLOY.md for other hosts.)
+services:
+  - type: web
+    name: faculty-scraper
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # The free plan has 512MB RAM and may OOM when launching Chromium for JS/Cloudflare
+    # sites. Static/HTTP scraping works on free; use "standard" for the browser engine.
+    plan: starter
+    healthCheckPath: /api/libraries
+    autoDeploy: true
